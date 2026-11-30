@@ -223,3 +223,20 @@ test('official Droid binary negotiates ACP and reports login required from a dis
   assert.deepEqual(await definition.getStatus(base), { installed: true, version: '1.17.2', source: 'external' })
   assert.equal((await definition.modes.global.listModels(base)).status, 'auth_required')
 })
+
+test('checks the provider login and opens the selected engine', { skip: process.platform === 'win32' }, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'studio-native-login-'))
+  t.after(() => rm(directory, { recursive: true, force: true }))
+  const executable = join(directory, 'CLI with spaces')
+  const { writeFile } = await import('node:fs/promises')
+  await writeFile(executable, "#!/usr/bin/env node\n" + "if (JSON.stringify(process.argv.slice(2,4)) !== JSON.stringify(['doctor', '--checks'])) process.exit(2); console.log(JSON.stringify({ results: [{ id: 'auth.credentials', status: 'pass' }, { id: 'auth.verify', status: process.env.LANG === 'fixture-unauthenticated' ? 'warn' : 'pass' }] }))", { mode: 0o755 })
+  for (const [lang, expected] of [['fixture-normal', true], ['fixture-unauthenticated', false]]) {
+    const engine = { executable, args: [], env: childEnv({ ...process.env, HOME: directory, LANG: lang }) }
+    const { definition, base } = await setup(t, { getEngine: async () => engine })
+    const account = await definition.management.getAccount(base)
+    assert.equal(account.signedIn, expected)
+    assert.ok(account.terminalCommand.includes(executable))
+    assert.match((await definition.management.getQuota(base)).dashboardUrl, /^https:/)
+    await assert.rejects(definition.management.getQuota({ ...base, identity: { ...base.identity, profile: 'other' } }))
+  }
+})

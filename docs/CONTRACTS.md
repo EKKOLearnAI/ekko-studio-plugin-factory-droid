@@ -43,3 +43,7 @@ Global ACP approval maps explicit Studio approval to `allow_once` and denial to 
 - [Droid CLI reference](https://docs.factory.com/droid-cli/cli-reference)
 
 Run the checked-in fixtures with `npm test`. Set `EKKO_FACTORY_DROID_NATIVE_TEST_CLI` to an official Droid 1.17.2 executable to include real CLI checks. The optional test uses a short POSIX shell command for the approval probe. The isolated scope uses a synthetic local Chat Completions endpoint for verification.
+
+## Agent management account and usage
+
+Only the auth.verify result of the native doctor auth check confirms login. The selected Droid executable opens the login flow. Usage opens Factory Settings → Usage. Management checks the activating Studio account and Profile before probing the native engine. The SDK validates the account and quota projections. Credentials and raw CLI diagnostics stay outside the response.
