@@ -2,6 +2,8 @@
 
 This independent integration runs Factory Droid in a Studio chat with Factory's native models or a Studio-selected model. The plugin ID and local Agent ID are both `factory-droid`. Studio registers `plugin:factory-droid/factory-droid`.
 
+Agent management provides **Sign in** and **Usage** with a telemetry-capable Studio host. Only the auth.verify result of the native doctor auth check confirms login. The selected Droid executable opens the login flow. Usage opens Factory Settings → Usage.
+
 ## Install
 
 1. In Studio's **Plugin Center**, use **Install from source** and enable the plugin. For a local candidate, enter the absolute checkout path. For a GitHub installation, use a commit that contains the desired version.

@@ -1,3 +1,4 @@
+import { readCli, terminalAccount, terminalCommand } from './sdk/harness/agent-account.mjs'
 import { mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
@@ -155,6 +156,21 @@ export function definitionFor(owner, getEngine = findEngine, manager) {
     id: manifest.id, name: manifest.name, vendor: 'Factory AI', description: manifest.description, agentApiVersion: 1,
     async getStatus(run) { return manager ? manager.status(run.signal) : engineStatus(await getEngine(), run.signal) },
     management: {
+      async getAccount(run) {
+        managementOwner(run)
+        const resolved = await getEngine()
+        if (!resolved) return terminalAccount()
+        const engine = globalDroidEngine(resolved)
+        const status = await readCli(engine.executable, ['doctor', '--checks', 'auth', '--json'], engine.env, run.signal, [1])
+          .then(JSON.parse).catch(() => ({}))
+        run.signal.throwIfAborted()
+        const verified = status.results?.some(check => check.id === 'auth.verify' && check.status === 'pass')
+        return terminalAccount(terminalCommand([engine.executable], { FACTORY_HOME_OVERRIDE: engine.env.FACTORY_HOME_OVERRIDE }), Boolean(verified))
+      },
+      async getQuota(run) {
+        managementOwner(run)
+        return { windows: [], dashboardUrl: 'https://app.factory.ai/settings/usage' }
+      },
       installGuideUrl: manifest.documentation,
       settings(run) { managementOwner(run); return { viewId: 'skills' } },
       ...(manager?.native ? {
