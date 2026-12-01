@@ -153,9 +153,9 @@ test('official Droid uses the Studio relay for scoped text, attachments and real
     permissionRequests++
     return { outcome: decision }
   } })
-  await runtime.run(input('use a test tool'), { ...run, interactions: interactions('denied') })
+  await runtime.run(input('use a test tool'), { ...run, permissionMode: 'ask', interactions: interactions('denied') })
   await assert.rejects(readFile(join(workspaceDir, 'scoped-tool-marker.txt')), { code: 'ENOENT' })
-  await runtime.run(input('use a test tool'), { ...run, interactions: interactions('approved') })
+  await runtime.run(input('use a test tool'), { ...run, permissionMode: 'ask', interactions: interactions('approved') })
   assert.equal(await readFile(join(workspaceDir, 'scoped-tool-marker.txt'), 'utf8'), 'scoped-ok')
   assert.equal(permissionRequests, 2)
   assert.deepEqual(await readdir(runtimeDir), [])

@@ -1,3 +1,4 @@
+import { approvalScope } from './sdk/harness/approval.mjs'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -212,6 +213,7 @@ function sdkTurn(engine, scope, cwd, run, signal) {
         decision = 'proceed_once'
       } else if (valid && once && details) {
         const result = await run.interactions.approve({
+          ...approvalScope('factory-tools', tools),
           operationId: randomUUID(), title: 'Factory Droid tool permission', details,
         })
         if (result.outcome === 'approved' && active && !signal.aborted) decision = 'proceed_once'
