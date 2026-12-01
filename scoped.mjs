@@ -208,7 +208,9 @@ function sdkTurn(engine, scope, cwd, run, signal) {
       const once = params?.options?.filter(option => option.value === 'proceed_once').length === 1
       const tools = Array.isArray(params?.toolUses) ? params.toolUses : []
       const details = permissionDetails(tools, scope.proxy.key)
-      if (valid && once && details) {
+      if (valid && once && run.permissionMode !== 'ask') {
+        decision = 'proceed_once'
+      } else if (valid && once && details) {
         const result = await run.interactions.approve({
           operationId: randomUUID(), title: 'Factory Droid tool permission', details,
         })

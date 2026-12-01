@@ -118,15 +118,16 @@ test('scoped permission uses one-time authorization and cancellation sends an in
     assert.doesNotMatch(JSON.stringify(details), /hidden-scope-value|first-lease/)
     return { outcome: decision }
   }
-  await runtime.run(input('permission'), { ...run, interactions: { approve: approve('approved') } })
-  await runtime.run(input('permission'), { ...run, interactions: { approve: approve('denied') } })
+  await runtime.run(input('permission'), { ...run, permissionMode: 'ask', interactions: { approve: approve('approved') } })
+  await runtime.run(input('permission'), { ...run, permissionMode: 'ask', interactions: { approve: approve('denied') } })
   const abort = new AbortController()
   const pending = Promise.withResolvers()
-  await assert.rejects(runtime.run(input('permission'), { ...run, signal: abort.signal,
+  await assert.rejects(runtime.run(input('permission'), { ...run, permissionMode: 'ask', signal: abort.signal,
     interactions: { async approve() { abort.abort(); return pending.promise } } }), /turn cancelled/)
   pending.resolve({ outcome: 'approved' })
+  await runtime.run(input('permission'), { ...run, interactions: { approve: approve('denied') } })
   const wire = (await readFile(join(workspaceDir, 'sdk-wire.jsonl'), 'utf8')).trim().split('\n').map(JSON.parse)
-  assert.deepEqual(wire.filter(frame => frame.permission).map(frame => frame.permission), ['proceed_once', 'cancel', 'cancel'])
+  assert.deepEqual(wire.filter(frame => frame.permission).map(frame => frame.permission), ['proceed_once', 'cancel', 'cancel', 'proceed_once'])
   assert.equal(wire.filter(frame => frame.method === 'droid.interrupt_session').length, 1)
   assert.equal(approvals, 2)
   assert.deepEqual(await readdir(runtimeDir), [])
