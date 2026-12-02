@@ -1,3 +1,4 @@
+import { approvalScope } from './sdk/harness/approval.mjs'
 import { randomUUID } from 'node:crypto'
 import { Acp } from './acp.mjs'
 import { text, validId } from './protocol.mjs'
@@ -44,9 +45,16 @@ export function openAcp(engine, cwd, run, signal) {
       const ids = options.map(option => option?.optionId)
       const allow = options.filter(option => option?.kind === 'allow_once')
       const deny = options.filter(option => option?.kind === 'reject_once')
-      if (validId(tool?.toolCallId) && ids.every(validId) && new Set(ids).size === ids.length && allow.length === 1) {
+      const validRequest = validId(tool?.toolCallId) && ids.every(validId) && new Set(ids).size === ids.length
+      if (validRequest && run.permissionMode !== 'ask') {
+        const autoSelected = allow[0] ?? options.find(option => option?.kind === 'allow_always')
+        if (autoSelected && !signal.aborted && currentSession === params.sessionId) {
+          outcome = { outcome: { outcome: 'selected', optionId: autoSelected.optionId } }
+        }
+      } else if (validRequest && allow.length === 1) {
         const kind = toolKinds.has(tool.kind) ? tool.kind : 'other'
         const result = await run.interactions.approve({
+          ...approvalScope([tool.kind, tool.title, tool.locations], tool.rawInput),
           operationId: randomUUID(),
           title: `Factory Droid tool permission · ${kind}`,
           details: permissionTitle(tool.title, engine.env?.FACTORY_API_KEY) || 'Droid requests permission for this tool call.',
